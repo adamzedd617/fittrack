@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FCFCFA">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>FitTrack — Minimal Fitness Tracking</title>
+  <meta name="description" content="Minimalist fitness dashboard: activity, calories, sleep, training, and photo-based food analysis.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#">FitTrack</a>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-view="dashboard">Dashboard</button>
+        <button class="tab" data-view="nutrition">Nutrition</button>
+        <button class="tab" data-view="training">Training</button>
+        <button class="tab" data-view="sync">Sync</button>
+        <button class="tab" data-view="profile">Profile</button>
+      </nav>
+      <div class="header-right">
+        <span class="header-date" id="headerDate"></span>
+        <span class="header-user" id="userName"></span>
+        <button class="link-btn" id="logoutBtn" type="button" hidden>Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACCOUNT GATE -->
+  <section class="auth" id="view-auth" hidden>
+    <div class="auth-card">
+      <p class="brand">FitTrack</p>
+      <h1 class="auth-title" id="authTitle">Create your account</h1>
+      <p class="auth-sub" id="authSub">Your profile and logs stay on this device — behind your password, invisible to anyone else.</p>
+      <form id="authForm">
+        <div class="field">
+          <label for="authName">Your name</label>
+          <input id="authName" autocomplete="username" required maxlength="30">
+        </div>
+        <div class="field">
+          <label for="authPass">Password</label>
+          <input id="authPass" type="password" autocomplete="current-password" required minlength="4" maxlength="100">
+        </div>
+        <p class="auth-error" id="authError"></p>
+        <button class="btn wide" type="submit" id="authSubmit">Create account</button>
+      </form>
+      <button class="auth-toggle" id="authToggle" type="button">I already have an account — sign in</button>
+    </div>
+  </section>
+
+  <main class="wrap">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="hero">
+        <div class="hero-greeting">
+          <p class="eyebrow" id="greeting">Good morning</p>
+          <h1 class="hero-title" id="heroDate"></h1>
+        </div>
+        <div class="hero-weight" id="heroWeight"></div>
+      </div>
+
+      <div class="metric-grid" id="metricGrid"></div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <h2 class="panel-title">Steps — last 7 days</h2>
+          <div class="chart" id="chartSteps"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Energy burned — last 7 days</h2>
+          <div class="chart" id="chartBurn"></div>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <h2 class="panel-title">Today's fuel</h2>
+          <div id="fuelBlock"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Body composition — estimate</h2>
+          <div id="compositionBlock"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NUTRITION -->
+    <section class="view" id="view-nutrition">
+      <h1 class="view-title">Nutrition</h1>
+      <p class="view-sub">Photograph your plate. FitTrack estimates the dish, its calories and macros — you confirm the portions before anything is logged.</p>
+
+      <div class="panel">
+        <h2 class="panel-title">Analyse a meal photo</h2>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="photoInput" accept="image/*" hidden>
+          <p class="dropzone-main">Drop a photo of your meal here</p>
+          <p class="dropzone-sub">or click to browse — analysed privately on this device</p>
+        </div>
+        <div id="analysis" class="analysis"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Or add by search</h2>
+        <form class="search-form" id="foodSearchForm">
+          <input list="foodList" id="foodSearchInput" placeholder="e.g. chicken breast" autocomplete="off">
+          <datalist id="foodList"></datalist>
+          <input type="number" id="foodSearchPortion" placeholder="grams" min="1" value="100">
+          <select id="foodSearchMeal"></select>
+          <button class="btn" type="submit">Add</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Today's log</h2>
+        <div id="mealLog"></div>
+      </div>
+    </section>
+
+    <!-- TRAINING -->
+    <section class="view" id="view-training">
+      <h1 class="view-title">Training</h1>
+      <p class="view-sub">Strength first, progressive overload, five sessions a week. Volume and consistency are tracked here.</p>
+
+      <div id="trainingSummary"></div>
+
+      <div class="panel">
+        <h2 class="panel-title">Log a session</h2>
+        <form id="workoutForm" class="form-grid">
+          <div class="field">
+            <label for="wDate">Date</label>
+            <input type="date" id="wDate">
+          </div>
+          <div class="field">
+            <label for="wType">Type</label>
+            <select id="wType">
+              <option>Strength — Upper</option>
+              <option>Strength — Lower</option>
+              <option>Strength — Full body</option>
+              <option>Cardio — Run</option>
+              <option>Cardio — Cycle</option>
+              <option>Mobility</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wMinutes">Minutes</label>
+            <input type="number" id="wMinutes" min="1" value="45">
+          </div>
+          <div class="field">
+            <label for="wIntensity">Intensity</label>
+            <select id="wIntensity">
+              <option value="1">Easy</option>
+              <option value="2" selected>Moderate</option>
+              <option value="3">Hard</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button class="btn" type="submit">Log session</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">This week's sessions</h2>
+        <div id="workoutList"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Progression — weekly training minutes</h2>
+        <div class="chart" id="chartTraining"></div>
+      </div>
+    </section>
+
+    <!-- SYNC (COROS) -->
+    <section class="view" id="view-sync">
+      <h1 class="view-title">Sync — COROS</h1>
+      <p class="view-sub">Bring your COROS workouts in. Each imported session updates training progress, calories burned, and your weekly fitness score automatically.</p>
+
+      <div class="panel">
+        <h2 class="panel-title">Import activity files</h2>
+        <div class="dropzone" id="syncZone">
+          <input type="file" id="syncInput" accept=".gpx,.tcx,.xml" multiple hidden>
+          <p class="dropzone-main">Drop GPX or TCX files from COROS here</p>
+          <p class="dropzone-sub">or click to browse — multiple files welcome</p>
+        </div>
+        <div id="syncResult" class="analysis"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Imported activities</h2>
+        <div id="importList"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">How to export from COROS</h2>
+        <p class="data-note">In the COROS app: open the activity &#8594; share/export &#8594; choose GPX or TCX &#8594; save or send the file to this device, then drop it above. Steps and sleep aren't part of workout exports — log or edit those on the days they happen.</p>
+        <p class="data-note">Your diet targets don't change on import — they follow your expected BMI, weight and activity level set in Profile.</p>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="view" id="view-profile">
+      <h1 class="view-title">Profile</h1>
+      <p class="view-sub">Your numbers drive every target on the dashboard. Keep them current.</p>
+
+      <div class="panel">
+        <h2 class="panel-title">Your numbers</h2>
+        <form id="profileForm" class="form-grid">
+          <div class="field"><label for="pAge">Age</label><input type="number" id="pAge" min="10" max="100"></div>
+          <div class="field"><label for="pSex">Sex</label>
+            <select id="pSex"><option value="male">Male</option><option value="female">Female</option></select>
+          </div>
+          <div class="field"><label for="pHeight">Height (cm)</label><input type="number" id="pHeight" min="100" max="230"></div>
+          <div class="field"><label for="pWeight">Current weight (kg)</label><input type="number" id="pWeight" step="0.1" min="30" max="200"></div>
+          <div class="field"><label for="pGoal">Goal weight (kg)</label><input type="number" id="pGoal" step="0.1" min="30" max="200"></div>
+          <div class="field"><label for="pBmi">Expected BMI</label><input type="number" id="pBmi" step="0.1" min="16" max="30"></div>
+          <div class="field"><label for="pBodyFat">Body fat — estimate (%)</label><input type="number" id="pBodyFat" step="0.5" min="3" max="50"></div>
+          <div class="field"><label for="pGoalBf">Goal body fat (%)</label><input type="number" id="pGoalBf" step="0.5" min="3" max="50"></div>
+          <div class="field"><label for="pActivity">Activity level</label>
+            <select id="pActivity">
+              <option value="sedentary">Sedentary</option>
+              <option value="light">Light</option>
+              <option value="moderate">Moderate</option>
+              <option value="active">Active</option>
+            </select>
+          </div>
+          <div class="form-actions"><button class="btn" type="submit">Save &amp; recalculate</button></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Calculated for you</h2>
+        <div id="calculatedBlock"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Weigh-ins</h2>
+        <form id="weighForm" class="search-form">
+          <input type="date" id="wiDate">
+          <input type="number" id="wiWeight" step="0.1" placeholder="weight kg" min="30" max="200">
+          <input type="number" id="wiBodyFat" step="0.5" placeholder="body fat % (optional)" min="3" max="50">
+          <button class="btn" type="submit">Add weigh-in</button>
+        </form>
+        <div id="weighList"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Weight trend</h2>
+        <div class="chart" id="chartWeight"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Data</h2>
+        <p class="data-note">Everything is stored locally in your browser. Nothing is uploaded.</p>
+        <button class="btn ghost" id="resetData">Reset all data</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>FitTrack — Helvetica, hairlines, and honest numbers. Data stays in your browser.</p>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/food.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/coros.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

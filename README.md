@@ -1,0 +1,77 @@
+# FitTrack
+
+A minimalist, Helvetica-typography fitness tracking web app. No icons, no clutter — just hairlines and honest numbers.
+
+Every metric, meal and workout lives in **your browser only** (localStorage). Nothing is uploaded to any server.
+
+## Features
+
+### Dashboard
+- **Daily activity & steps** — today's steps with target progress and a 7-day chart
+- **Calories burned** — live daily burn, end-of-day projection, week average
+- **Heart rate** — resting HR with weekly range
+- **Sleep quality** — last night's duration and 0–100 sleep score
+- **Training progress** — sessions vs weekly plan, total minutes, 6-week volume progression
+- **Weekly fitness score** — composite 0–100 score built from steps, training, sleep and nutrition adherence, with week-over-week delta
+
+### Weight & body goals
+- Weight goal hero with progress bar, trend rate and projected arrival date
+- **Expected BMI** drives everything: goal weight, calorie surplus, protein/carb/fat targets, muscle vs fat mass estimates
+- Body composition estimate: skeletal muscle vs fat mass with goal ratio
+- Weigh-in log with weight trend chart
+
+### Nutrition
+- **Photo-based meal analysis** — drop a picture of your plate; an on-device heuristic reads colour, texture and plate composition to estimate the dish, calories and macros
+- Edit detected items, portions and meal type before logging; swap for any food from the built-in database
+- Manual food search (25-food database) as a fallback
+- Daily log with macro targets and live progress bars
+
+### Training
+- Log strength / cardio / mobility sessions with duration and intensity
+- Weekly session list and training volume progression chart
+
+### Sync — COROS
+- Import **GPX / TCX activity exports** from the COROS app (single or multiple files)
+- Each import parses distance, duration, heart rate and calories, then updates training progress, daily burn and the weekly fitness score
+- Duplicate imports are skipped automatically
+
+### Privacy
+- Password-protected local accounts — each profile is stored under its own key, invisible to other users of the same device
+- Passwords are salted and hashed (SHA-256 via Web Crypto); the session ends when the tab closes
+- No backend, no tracking, no network requests
+
+## Installation
+
+### Option 1 — Open directly
+Download or clone this repository, then open `index.html` in any modern browser (Chrome, Safari, Firefox, Edge). No build step, no dependencies.
+
+### Option 2 — Local server
+```bash
+git clone https://github.com/adamzedd617/fittrack.git
+cd fittrack
+python3 -m http.server 8000
+```
+Then visit `http://localhost:8000`.
+
+### Option 3 — Static hosting
+Upload the folder as-is to any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages). The whole app is four HTML/CSS/JS layers:
+
+```
+index.html    — layout and containers
+styles.css    — minimalist Helvetica design system
+js/food.js    — food database + photo analysis
+js/charts.js  — SVG chart builders
+js/state.js   — data model, targets, storage
+js/coros.js   — COROS GPX/TCX import + BMI helpers
+js/auth.js    — local account gate
+js/app.js     — rendering and events
+```
+
+## First run
+Create an account (name + password) and the app seeds sample data so every screen is populated. Reset it any time from **Profile → Data → Reset all data** — your own numbers take over from there.
+
+## Mobile
+Layout is tuned for iPhone-class screens: safe-area insets for the notch and home indicator, 16px inputs (no zoom-jump), 44px tap targets, single-column layout under 620px. Add it to your Home Screen for a full-screen experience.
+
+## Tech
+Vanilla HTML, CSS and JavaScript. Zero frameworks, zero dependencies, zero build tooling.
