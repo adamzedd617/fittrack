@@ -30,10 +30,16 @@ Every metric, meal and workout lives in **your browser only** (localStorage). No
 - Log strength / cardio / mobility sessions with duration and intensity
 - Weekly session list and training volume progression chart
 
+### Coach — activity-aware nutrition
+- **Pre-activity fueling** — pick an activity ("Walk to office", strength, run, long ride) and how soon it starts; get exact carbs (g/kg body weight), protein, water and concrete foods to eat now, tuned to whether you're fasted and how close the session is
+- **Close the day's gap** — end-of-day view of exactly what's left to eat: remaining kcal/protein/carbs/fat measured against your real watch burn (COROS cloud pull), plus specific foods and portions that close the gap, protein-first for muscle gain
+- Everything is computed from your COROS watch data and today's actual food log
+
 ### Sync — COROS
 - Import **GPX / TCX activity exports** from the COROS app (single or multiple files)
 - Each import parses distance, duration, heart rate and calories, then updates training progress, daily burn and the weekly fitness score
 - Duplicate imports are skipped automatically
+- **Cloud pull**: `node mcp-server/pull-coros.js` fetches live steps, sleep, resting HR, energy and weight straight from your COROS account via the COROS MCP gateway — drop the resulting `coros-latest.json` into Sync → "Pull from COROS cloud" and your profile, targets and dashboard update from the watch
 
 ### MCP server — check your data from Claude
 - `mcp-server/` is a Model Context Protocol server: connect it to Claude Desktop (or any MCP client) and ask things like *"how was my training this week?"* or *"what did I eat Tuesday?"*

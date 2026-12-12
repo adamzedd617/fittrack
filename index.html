@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>FitTrack — Minimal Fitness Tracking</title>
   <meta name="description" content="Minimalist fitness dashboard: activity, calories, sleep, training, and photo-based food analysis.">
-  <link rel="stylesheet" href="styles.css?v=20261212">
+  <link rel="stylesheet" href="styles.css?v=20261212b">
 </head>
 <body>
 
@@ -19,6 +19,7 @@
         <button class="tab active" data-view="dashboard">Dashboard</button>
         <button class="tab" data-view="nutrition">Nutrition</button>
         <button class="tab" data-view="training">Training</button>
+        <button class="tab" data-view="coach">Coach</button>
         <button class="tab" data-view="sync">Sync</button>
         <button class="tab" data-view="profile">Profile</button>
       </nav>
@@ -175,6 +176,43 @@
       </div>
     </section>
 
+    <!-- COACH -->
+    <section class="view" id="view-coach">
+      <h1 class="view-title">Coach</h1>
+      <p class="view-sub">Fuel right before you move, and close the day's gap with exactly what's left to eat — all calculated from your COROS watch data and today's food log.</p>
+
+      <div class="panel">
+        <h2 class="panel-title">From your watch — today</h2>
+        <div id="coachWatch"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Fuel before an activity</h2>
+        <form id="coachForm" class="search-form">
+          <select id="coachActivity">
+            <option value="walk">Walk to office</option>
+            <option value="strength">Strength training</option>
+            <option value="run">Run — under an hour</option>
+            <option value="cycle">Long ride / long run</option>
+            <option value="general">General activity</option>
+          </select>
+          <select id="coachWhen">
+            <option value="15">Starting in 15 min</option>
+            <option value="30" selected>Starting in 30 min</option>
+            <option value="60">Starting in 1 hour</option>
+            <option value="120">Starting in 2 hours</option>
+          </select>
+          <button class="btn" type="submit">What should I eat?</button>
+        </form>
+        <div id="preActivityResult" class="analysis"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Close today's gap — by end of day</h2>
+        <div id="gapResult"></div>
+      </div>
+    </section>
+
     <!-- SYNC (COROS) -->
     <section class="view" id="view-sync">
       <h1 class="view-title">Sync — COROS</h1>
@@ -282,11 +320,12 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/food.js?v=20261212"></script>
-  <script src="js/charts.js?v=20261212"></script>
-  <script src="js/state.js?v=20261212"></script>
-  <script src="js/coros.js?v=20261212"></script>
-  <script src="js/auth.js?v=20261212"></script>
-  <script src="js/app.js?v=20261212"></script>
+  <script src="js/food.js?v=20261212b"></script>
+  <script src="js/charts.js?v=20261212b"></script>
+  <script src="js/state.js?v=20261212b"></script>
+  <script src="js/coros.js?v=20261212b"></script>
+  <script src="js/coach.js?v=20261212b"></script>
+  <script src="js/auth.js?v=20261212b"></script>
+  <script src="js/app.js?v=20261212b"></script>
 </body>
 </html>

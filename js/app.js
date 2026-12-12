@@ -260,6 +260,50 @@ window.FitTrack = window.FitTrack || {};
     });
   }
 
+  /* ================= COACH ================= */
+
+  function renderCoach() {
+    const day = F.getDay(F.dateKey(0));
+    const t = F.targets, tot = F.dayTotals(F.dateKey(0));
+    const hasWatch = day.steps > 0 || day.caloriesBurned > 0 || day.restingHr != null || day.sleepHours != null;
+
+    // ---- watch panel ----
+    const card = (l, v, unit, sub) =>
+      `<div class="metric"><p class="m-label">${l}</p><p class="m-value">${v}<span class="m-unit"> ${unit}</span></p><p class="m-sub">${sub}</p></div>`;
+    const hrs = day.restingHr ? `${day.restingHr} bpm resting` : 'no HR yet';
+    const sh = day.sleepHours, sleepTxt = sh ? `${Math.floor(sh)}h ${Math.round((sh % 1) * 60)}m` : '—';
+    const mealsToday = day.meals.length;
+    $('#coachWatch').innerHTML = hasWatch
+      ? `<div class="metric-grid">${card('Steps', fmt(day.steps), '', `Watch · target ${fmt(t.steps)}`)}
+      ${card('Energy burned', fmt(day.caloriesBurned), 'kcal', `TDEE assumption ${fmt(t.tdee)}`)}
+      ${card('Heart rate', day.restingHr || '—', 'bpm', 'From COROS watch')}
+      ${card('Sleep last night', sleepTxt, '', day.sleepScore != null ? `Score ${day.sleepScore} / 100` : '')}
+      ${card('Meals logged', String(mealsToday), '', `${fmt(tot.kcal)} kcal · P ${Math.round(tot.p)} g`)}
+      ${card('Last meal', mealsToday ? day.meals[day.meals.length - 1].time : '—', mealsToday ? '· ' + F.Coach.hoursSinceLastMeal(day) + ' h ago' : '', mealsToday ? day.meals[day.meals.length - 1].name : 'nothing logged yet')}</div>`
+      : `<p class="analysis-note">No watch data today yet. Pull it in: <code>node mcp-server/pull-coros.js</code>, then drop the file in <strong>Sync → Pull from COROS cloud</strong>.</p>`;
+
+    // ---- gap panel ----
+    const g = F.Coach.remainingToday();
+    const row = (l, v, target) => `
+      <div class="fuel-row">
+        <span class="fr-label">${l}</span>
+        <div class="bar"><div class="bar-fill" style="width:${Math.min(100, target ? (v / target) * 100 : 100)}%"></div></div>
+        <span class="fr-val">${Math.round(v)} / ${target} g</span>
+      </div>`;
+    const sugs = g.suggestions.map((s) => `<li>${s}</li>`).join('');
+    $('#gapResult').innerHTML = `
+      <div class="fuel-kcal"><span class="fk-num">${fmt(g.remKcal)}</span><span class="fk-target">kcal still to eat today</span></div>
+      <p class="fuel-remaining">Burned ${fmt(g.burned)} kcal · target ${fmt(g.adjusted)} kcal (surplus kept for gaining) · ${g.hoursLeft.toFixed(1)} h left in the day</p>
+      ${row('Protein', tot.p, t.protein)}
+      ${row('Carbs', tot.c, t.carbs)}
+      ${row('Fat', tot.f, t.fat)}
+      ${sugs ? `<p class="panel-title" style="margin-top:18px">Exact foods to close the gap</p><ul class="coach-list">${sugs}</ul>` : ''}
+      <p class="analysis-note">${g.advice}</p>`;
+
+    // restore previous pre-activity result across tab switches
+    $('#preActivityResult').innerHTML = F.ui.preActivity || '';
+  }
+
   /* ================= SYNC (COROS) ================= */
 
   function handleCloudFile(file) {
@@ -416,6 +460,7 @@ window.FitTrack = window.FitTrack || {};
     if (v === 'dashboard') renderDashboard();
     else if (v === 'nutrition') renderNutrition();
     else if (v === 'training') renderTraining();
+    else if (v === 'coach') renderCoach();
     else if (v === 'sync') renderSync();
     else if (v === 'profile') renderProfile();
   }
@@ -542,6 +587,26 @@ window.FitTrack = window.FitTrack || {};
       $('#foodSearchInput').value = '';
       renderMealLog();
       toast(`${db.name} — ${m.kcal} kcal logged.`);
+    } else if (id === 'coachForm') {
+      const activity = $('#coachActivity').value;
+      const minutesUntil = parseInt($('#coachWhen').value, 10);
+      const day = F.getDay(F.dateKey(0));
+      const r = F.Coach.preActivity({
+        type: activity,
+        minutesUntil,
+        weightKg: F.state.profile.weightKg,
+        lastMealHours: F.Coach.hoursSinceLastMeal(day),
+      });
+      const foods = r.foods.length
+        ? r.foods.map((f) => `<div class="analysis-item"><p class="ai-macros">${f}</p></div>`).join('')
+        : '<p class="analysis-note">Nothing needed — just water.</p>';
+      F.ui.preActivity = `
+        <p class="comp-note" style="margin-top:0"><strong>${r.title}</strong> · ${r.timing}</p>
+        <p class="ai-macros">${r.carbsG ? `Carbs ${r.carbsG} g` : 'No extra carbs needed'}${r.proteinG >= 10 ? ` · Protein ${r.proteinG} g` : ''}</p>
+        ${foods}
+        <p class="ai-macros">${r.water}</p>
+        <p class="analysis-note">${r.note}</p>`;
+      $('#preActivityResult').innerHTML = F.ui.preActivity;
     } else if (id === 'workoutForm') {
       const dateVal = $('#wDate').value || F.dateKey(0);
       const minutes = Math.max(1, parseInt($('#wMinutes').value, 10) || 30);
