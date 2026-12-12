@@ -1,0 +1,4 @@
+node_modules/
+mcp-server/data/
+*.log
+.DS_Store

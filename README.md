@@ -35,6 +35,15 @@ Every metric, meal and workout lives in **your browser only** (localStorage). No
 - Each import parses distance, duration, heart rate and calories, then updates training progress, daily burn and the weekly fitness score
 - Duplicate imports are skipped automatically
 
+### MCP server — check your data from Claude
+- `mcp-server/` is a Model Context Protocol server: connect it to Claude Desktop (or any MCP client) and ask things like *"how was my training this week?"* or *"what did I eat Tuesday?"*
+- Tools: `list_activities`, `get_day`, `get_week_summary`, `get_weight_trend`, `import_coros_file`
+- Reads the JSON export from the app (Profile → Export data); imports raw COROS GPX/TCX files too
+- Setup: `cd mcp-server && npm install`, then add to your MCP client config:
+  ```json
+  { "mcpServers": { "fittrack": { "command": "node", "args": ["/path/to/fittrack/mcp-server/index.js"] } } }
+  ```
+
 ### Privacy
 - Password-protected local accounts — each profile is stored under its own key, invisible to other users of the same device
 - Passwords are salted and hashed (SHA-256 via Web Crypto); the session ends when the tab closes
@@ -75,3 +84,7 @@ Layout is tuned for iPhone-class screens: safe-area insets for the notch and hom
 
 ## Tech
 Vanilla HTML, CSS and JavaScript. Zero frameworks, zero dependencies, zero build tooling.
+
+## Deployment
+- **GitHub Pages (already live)**: <https://adamzedd617.github.io/fittrack/>
+- **Firebase Hosting**: see `FIREBASE_SETUP.md` — free Spark plan, 2-command deploy once `firebase login` is done

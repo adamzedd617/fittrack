@@ -1,0 +1,11 @@
+{
+  "name": "fittrack-mcp",
+  "version": "1.0.0",
+  "description": "MCP server to check FitTrack / COROS fitness data (workouts, nutrition, weight, sleep, weekly score)",
+  "type": "module",
+  "bin": { "fittrack-mcp": "./index.js" },
+  "scripts": { "start": "node index.js" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  }
+}

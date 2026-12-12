@@ -555,6 +555,17 @@ window.FitTrack = window.FitTrack || {};
     toast('Data reset.');
   });
 
+  // export the full account state as a JSON file (backup / MCP server feed)
+  document.getElementById('exportData').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(F.state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'fittrack-data.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Data exported as fittrack-data.json');
+  });
+
   /* ================= INIT / AUTH GATE ================= */
 
   let authMode = 'signup';
