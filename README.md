@@ -7,12 +7,15 @@ Every metric, meal and workout lives in **your browser only** (localStorage). No
 ## Features
 
 ### Dashboard
-- **Daily activity & steps** — today's steps with target progress and a 7-day chart
-- **Calories burned** — live daily burn, end-of-day projection, week average
-- **Heart rate** — resting HR with weekly range
-- **Sleep quality** — last night's duration and 0–100 sleep score
-- **Training progress** — sessions vs weekly plan, total minutes, 6-week volume progression
-- **Weekly fitness score** — composite 0–100 score built from steps, training, sleep and nutrition adherence, with week-over-week delta
+- **Quick snap** — photograph your plate or drink on the dashboard; it's analysed, logged and the photo is discarded automatically — zero taps, zero storage
+- **Daily activity & steps** — today's steps with target progress, 7-day chart and in-card sparkline
+- **Calories burned** — live daily burn, end-of-day projection, week average and sparkline
+- **Heart rate** — resting HR with weekly range and sparkline
+- **Sleep quality** — last night's duration and 0–100 sleep score, 7-night chart
+- **Training progress** — sessions vs weekly plan, minutes per day chart
+- **Calories eaten** — 7-day intake bars against the target line
+- **Weekly fitness score** — composite 0–100 score from steps, training, sleep and nutrition, with a 6-week trend line and week-over-week delta
+- **Weight trend** — weigh-in line chart against the goal weight, right on the dashboard
 
 ### Weight & body goals
 - Weight goal hero with progress bar, trend rate and projected arrival date

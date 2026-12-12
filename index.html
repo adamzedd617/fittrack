@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>FitTrack — Minimal Fitness Tracking</title>
   <meta name="description" content="Minimalist fitness dashboard: activity, calories, sleep, training, and photo-based food analysis.">
-  <link rel="stylesheet" href="styles.css?v=20261212b">
+  <link rel="stylesheet" href="styles.css?v=20261212c">
 </head>
 <body>
 
@@ -65,6 +65,22 @@
         <div class="hero-weight" id="heroWeight"></div>
       </div>
 
+      <div class="panel-grid">
+        <div class="panel">
+          <h2 class="panel-title">Snap a meal — it logs itself</h2>
+          <div class="dropzone snap-zone" id="snapZone">
+            <input type="file" id="snapInput" accept="image/*" capture="environment" hidden>
+            <p class="dropzone-main">Photograph your plate or drink</p>
+            <p class="dropzone-sub">auto-analysed · auto-logged · the photo is discarded the moment it's done</p>
+          </div>
+          <div id="snapStatus"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Today's fuel</h2>
+          <div id="fuelBlock"></div>
+        </div>
+      </div>
+
       <div class="metric-grid" id="metricGrid"></div>
 
       <div class="panel-grid">
@@ -76,12 +92,25 @@
           <h2 class="panel-title">Energy burned — last 7 days</h2>
           <div class="chart" id="chartBurn"></div>
         </div>
-      </div>
-
-      <div class="panel-grid">
         <div class="panel">
-          <h2 class="panel-title">Today's fuel</h2>
-          <div id="fuelBlock"></div>
+          <h2 class="panel-title">Sleep — last 7 nights</h2>
+          <div class="chart" id="chartSleep"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Training — minutes per day</h2>
+          <div class="chart" id="chartTraining"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Calories eaten — vs target</h2>
+          <div class="chart" id="chartIntake"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Weekly fitness score — 6 weeks</h2>
+          <div class="chart" id="chartScore"></div>
+        </div>
+        <div class="panel">
+          <h2 class="panel-title">Weight trend — to goal</h2>
+          <div class="chart" id="chartWeight"></div>
         </div>
         <div class="panel">
           <h2 class="panel-title">Body composition — estimate</h2>
@@ -320,12 +349,12 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/food.js?v=20261212b"></script>
-  <script src="js/charts.js?v=20261212b"></script>
-  <script src="js/state.js?v=20261212b"></script>
-  <script src="js/coros.js?v=20261212b"></script>
-  <script src="js/coach.js?v=20261212b"></script>
-  <script src="js/auth.js?v=20261212b"></script>
-  <script src="js/app.js?v=20261212b"></script>
+  <script src="js/food.js?v=20261212c"></script>
+  <script src="js/charts.js?v=20261212c"></script>
+  <script src="js/state.js?v=20261212c"></script>
+  <script src="js/coros.js?v=20261212c"></script>
+  <script src="js/coach.js?v=20261212c"></script>
+  <script src="js/auth.js?v=20261212c"></script>
+  <script src="js/app.js?v=20261212c"></script>
 </body>
 </html>

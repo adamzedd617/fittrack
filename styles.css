@@ -76,6 +76,8 @@ button, input, select { font: inherit; color: inherit; }
 .m-unit { font-size: 13px; color: var(--gray); font-weight: 400; letter-spacing: 0; }
 .m-sub { font-size: 12px; color: var(--gray); margin-top: 10px; }
 .m-bar { margin-top: 12px; }
+.m-spark { margin-top: 14px; }
+.m-spark .spark { width: 100%; height: 30px; }
 
 .panel-title {
   font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--gray);
@@ -149,6 +151,12 @@ button, input, select { font: inherit; color: inherit; }
 .dropzone:hover, .dropzone.drag { border-color: var(--ink); background: #F4F4F0; }
 .dropzone-main { font-size: 15px; }
 .dropzone-sub { font-size: 12px; color: var(--gray); margin-top: 8px; }
+
+/* dashboard quick-snap zone */
+.snap-zone { padding: 44px 24px; }
+.snap-zone .dropzone-main { font-weight: 600; }
+#snapStatus { margin-top: 16px; }
+#snapStatus .analysis-note strong { font-size: 12px; color: var(--ink); }
 
 .analysis { margin-top: 24px; }
 .analysis-img { display: block; max-height: 240px; max-width: 100%; margin-bottom: 20px; border: 1px solid var(--hair); }

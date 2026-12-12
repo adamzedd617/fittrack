@@ -32,21 +32,24 @@ window.FitTrack = window.FitTrack || {};
       container.innerHTML = s;
     },
 
-    // points: [{label, value}]; goal line
+    // points: [{label, value}]; optional goal line
     line(container, cfg) {
       if (!container) return;
       const { points, goal, unit = 'kg' } = cfg;
       const W = 560, H = 170, padT = 26, padB = 24, padX = 14;
       const vals = points.map((p) => p.value);
-      const lo = Math.min(...vals, goal) - 1.2;
-      const hi = Math.max(...vals, goal) + 1.2;
+      const hasGoal = goal != null && !isNaN(goal);
+      const lo = Math.min(...vals, ...(hasGoal ? [goal] : [])) - 1.2;
+      const hi = Math.max(...vals, ...(hasGoal ? [goal] : [])) + 1.2;
       const X = (i) => padX + (i / Math.max(1, points.length - 1)) * (W - 2 * padX);
       const Y = (v) => H - padB - ((v - lo) / (hi - lo)) * (H - padT - padB);
       let s = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img">`;
       s += `<line x1="${padX}" y1="${H - padB}" x2="${W - padX}" y2="${H - padB}" stroke="#E2E2DC"/>`;
-      const yG = Y(goal);
-      s += `<line x1="${padX}" y1="${yG.toFixed(1)}" x2="${W - padX}" y2="${yG.toFixed(1)}" stroke="#101010" stroke-dasharray="4 5" opacity="0.5"/>`;
-      s += `<text x="${W - padX}" y="${(yG - 5).toFixed(1)}" text-anchor="end" font-size="10" fill="#77776F">GOAL ${goal.toFixed(1)} ${unit}</text>`;
+      if (hasGoal) {
+        const yG = Y(goal);
+        s += `<line x1="${padX}" y1="${yG.toFixed(1)}" x2="${W - padX}" y2="${yG.toFixed(1)}" stroke="#101010" stroke-dasharray="4 5" opacity="0.5"/>`;
+        s += `<text x="${W - padX}" y="${(yG - 5).toFixed(1)}" text-anchor="end" font-size="10" fill="#77776F">GOAL ${goal.toFixed(1)} ${unit}</text>`;
+      }
       let path = '';
       points.forEach((p, i) => { path += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.value).toFixed(1); });
       s += `<path d="${path}" fill="none" stroke="#101010" stroke-width="1.6"/>`;

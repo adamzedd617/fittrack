@@ -33,13 +33,44 @@ window.FitTrack = window.FitTrack || {};
     $('#heroDate').textContent = longDate(new Date());
     $('#heroWeight').innerHTML = heroWeight(p);
     $('#metricGrid').innerHTML = metricCards(day);
+    renderMetricSparks();
 
     const keys7 = F.lastNDays(7);
     F.charts.bars($('#chartSteps'), { values: keys7.map((k) => F.getDay(k).steps), labels: keys7.map(weekday), target: F.targets.steps, highlight: 6 });
     F.charts.bars($('#chartBurn'), { values: keys7.map((k) => F.getDay(k).caloriesBurned), labels: keys7.map(weekday), target: F.targets.tdee, highlight: 6 });
+    F.charts.bars($('#chartSleep'), { values: keys7.map((k) => F.getDay(k).sleepHours || 0), labels: keys7.map(weekday), target: F.targets.sleepHours, highlight: 6 });
+    F.charts.bars($('#chartTraining'), {
+      values: keys7.map((k) => F.getDay(k).workouts.reduce((a, w) => a + w.minutes, 0)),
+      labels: keys7.map(weekday), highlight: 6,
+    });
+    F.charts.bars($('#chartIntake'), { values: keys7.map((k) => F.dayTotals(k).kcal), labels: keys7.map(weekday), target: F.targets.calories, highlight: 6 });
+
+    // weekly fitness score — last 6 weeks
+    const wk = [35, 28, 21, 14, 7, 0].map((off, i) => ({ label: i === 5 ? 'this wk' : (6 - i) + 'w ago', value: F.weekStats(off).score }));
+    F.charts.line($('#chartScore'), { points: wk, unit: '' });
+
+    // weight trend — needs at least 2 weigh-ins
+    if (F.state.weighIns.length >= 2) {
+      F.charts.line($('#chartWeight'), {
+        points: F.state.weighIns.map((w) => ({ label: shortDate(w.date), value: w.weight })),
+        goal: p.goalWeightKg,
+      });
+    } else {
+      $('#chartWeight').innerHTML = '<p class="analysis-note">Log two weigh-ins to see the trend.</p>';
+    }
 
     $('#fuelBlock').innerHTML = fuelBlock(day);
     $('#compositionBlock').innerHTML = compositionBlock(p);
+  }
+
+  function renderMetricSparks() {
+    const keys7 = F.lastNDays(7);
+    const vals = (get) => keys7.map((k) => { const d = F.state.days[k]; return d ? get(d) : 0; });
+    const set = (id, arr) => { const el = document.getElementById(id); if (el && arr.length > 1 && arr.some((v) => v > 0)) F.charts.spark(el, arr); };
+    set('spark-steps', vals((d) => d.steps));
+    set('spark-burn', vals((d) => d.caloriesBurned));
+    set('spark-hr', keys7.map((k) => F.state.days[k] && F.state.days[k].restingHr).filter(Boolean));
+    set('spark-sleep', keys7.map((k) => F.state.days[k] && F.state.days[k].sleepHours).filter(Boolean));
   }
 
   function heroWeight(p) {
@@ -79,10 +110,10 @@ window.FitTrack = window.FitTrack || {};
       `<div class="metric"><p class="m-label">${l}</p><p class="m-value">${v}<span class="m-unit"> ${unit}</span></p><p class="m-sub">${sub}</p>${bar || ''}</div>`;
     return (
       card('Steps today', fmt(day.steps), '', `Target ${fmt(t.steps)} · ${fmt(stepsPct)}%`,
-        `<div class="bar m-bar"><div class="bar-fill" style="width:${stepsPct}%"></div></div>`) +
-      card('Calories burned', fmt(day.caloriesBurned), 'kcal', `Est. ${fmt(projected)} by day's end · week avg ${fmt(weekBurn)}`) +
-      card('Heart rate', day.restingHr || '\u2014', 'bpm resting', `This week ${hrRange} · good recovery range`) +
-      card('Sleep last night', hh > 0 ? `${hh}h ${mm}m` : '\u2014', '', `Score ${day.sleepScore != null ? day.sleepScore : '\u2014'} / 100 · target ${t.sleepHours} h`) +
+        `<div class="bar m-bar"><div class="bar-fill" style="width:${stepsPct}%"></div></div><div class="m-spark" id="spark-steps"></div>`) +
+      card('Calories burned', fmt(day.caloriesBurned), 'kcal', `Est. ${fmt(projected)} by day's end · week avg ${fmt(weekBurn)}`, '<div class="m-spark" id="spark-burn"></div>') +
+      card('Heart rate', day.restingHr || '\u2014', 'bpm resting', `This week ${hrRange} · good recovery range`, '<div class="m-spark" id="spark-hr"></div>') +
+      card('Sleep last night', hh > 0 ? `${hh}h ${mm}m` : '\u2014', '', `Score ${day.sleepScore != null ? day.sleepScore : '\u2014'} / 100 · target ${t.sleepHours} h`, '<div class="m-spark" id="spark-sleep"></div>') +
       card('Training this week', String(wk.workouts), `of ${t.workoutsPerWeek} sessions`, `${wk.minutes} min · avg ${wk.workouts ? Math.round(wk.minutes / wk.workouts) : 0} min/session`) +
       card('Weekly fitness score', String(wk.score), `/ 100 · ${scoreGrade(wk.score)}`,
         `${delta >= 0 ? '+' : ''}${delta} vs last week · steps ${wk.parts.steps} · training ${wk.parts.training} · sleep ${wk.parts.sleep} · food ${wk.parts.nutrition}`)
@@ -489,6 +520,41 @@ window.FitTrack = window.FitTrack || {};
     reader.readAsDataURL(file);
   }
 
+  // ---- quick snap: analyse → log automatically → discard the photo ----
+  function handleSnapFile(file) {
+    if (!file || !file.type.startsWith('image/')) { toast('That file is not an image.'); return; }
+    const out = $('#snapStatus');
+    out.innerHTML = '<p class="analysis-loading">Analysing photo — reading colour, texture and plate composition</p>';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const items = F.analyzePhoto(img);
+        const meal = suggestMeal();
+        let logged = 0, kcal = 0, prot = 0;
+        if (items.length) {
+          const day = F.getDay(F.dateKey(0));
+          items.forEach((it) => {
+            const m = F.macrosFor(it.dbId, it.portion);
+            kcal += m.kcal; prot += m.p;
+            day.meals.push({ id: uid(), dbId: it.dbId, name: it.name, portion: it.portion, ...m, meal, time: nowHM(), auto: true });
+            logged++;
+          });
+          F.save();
+        }
+        // discard the photo immediately — drop every reference so nothing is kept
+        img.src = '';
+        out.innerHTML = logged
+          ? `<p class="analysis-note"><strong>${logged} item${logged > 1 ? 's' : ''} · ${fmt(kcal)} kcal · P ${Math.round(prot)} g</strong> logged to ${meal.toLowerCase()} at ${nowHM()} — photo discarded. Wrong guess? Remove the row in Nutrition, or snap again.</p>`
+          : '<p class="analysis-note">Nothing recognised with confidence — add it manually in Nutrition.</p>';
+        toast(logged ? `Auto-logged ${fmt(kcal)} kcal — photo discarded.` : 'No food recognised in that photo.');
+        if (logged) renderDashboard();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   // ---- global event delegation ----
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action], .tab, .dropzone, #authToggle, #logoutBtn');
@@ -498,6 +564,7 @@ window.FitTrack = window.FitTrack || {};
     if (el.id === 'logoutBtn') { F.Auth.logout(); location.reload(); return; }
     if (el.id === 'syncZone') { $('#syncInput').click(); return; }
     if (el.id === 'cloudZone') { $('#cloudInput').click(); return; }
+    if (el.id === 'snapZone') { $('#snapInput').click(); return; }
     if (el.classList.contains('tab')) { switchView(el.dataset.view); return; }
 
     if (el.id === 'dropzone') { $('#photoInput').click(); return; }
@@ -535,6 +602,7 @@ window.FitTrack = window.FitTrack || {};
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (el.id === 'photoInput' && el.files.length) { handlePhotoFile(el.files[0]); el.value = ''; return; }
+    if (el.id === 'snapInput' && el.files.length) { handleSnapFile(el.files[0]); el.value = ''; return; }
     if (el.id === 'syncInput' && el.files.length) { handleSyncFiles(el.files); el.value = ''; return; }
     if (el.id === 'cloudInput' && el.files.length) { handleCloudFile(el.files[0]); el.value = ''; return; }
     if (!F.ui.analysis || F.ui.analysis.status !== 'done') return;
@@ -660,6 +728,16 @@ window.FitTrack = window.FitTrack || {};
       e.preventDefault();
       dz.classList.remove('drag');
       if (e.dataTransfer.files.length) handlePhotoFile(e.dataTransfer.files[0]);
+    });
+  }
+  const snapz = document.getElementById('snapZone');
+  if (snapz) {
+    snapz.addEventListener('dragover', (e) => { e.preventDefault(); snapz.classList.add('drag'); });
+    snapz.addEventListener('dragleave', () => snapz.classList.remove('drag'));
+    snapz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      snapz.classList.remove('drag');
+      if (e.dataTransfer.files.length) handleSnapFile(e.dataTransfer.files[0]);
     });
   }
   const sz = document.getElementById('syncZone');
