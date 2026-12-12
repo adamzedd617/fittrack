@@ -338,63 +338,116 @@ window.FitTrack = window.FitTrack || {};
 
   /* ================= SYNC (COROS) ================= */
 
+  // merge a COROS cloud pull into app state; returns {ok, error, days, workouts, weight}
+  function applyCloudData(data) {
+    if (!data || !data.days) return { ok: false, error: 'Not a COROS cloud pull — expected coros-latest.json from pull-coros.js.' };
+    const p = F.state.profile;
+    const t = F.calcTargets(p);
+    let days = 0, workouts = 0;
+
+    // profile sync from the watch
+    if (data.profile) {
+      if (data.profile.heightCm) p.heightCm = data.profile.heightCm;
+      if (data.profile.weightKg) {
+        const date = data.range && data.range.end ? data.range.end : F.dateKey(0);
+        p.weightKg = data.profile.weightKg;
+        F.state.weighIns = F.state.weighIns.filter((x) => x.date !== date);
+        F.state.weighIns.push({ date, weight: data.profile.weightKg });
+        F.state.weighIns.sort((a, b) => (a.date < b.date ? -1 : 1));
+      }
+      if (data.profile.age) p.age = data.profile.age;
+      if (data.profile.sex) p.sex = data.profile.sex;
+    }
+
+    Object.entries(data.days).forEach(([date, d]) => {
+      const day = F.getDay(date);
+      if (d.steps != null) { day.steps = d.steps; }
+      if (d.restingHr) day.restingHr = d.restingHr;
+      if (d.sleepHours != null) { day.sleepHours = d.sleepHours; day.sleepScore = F.sleepScore(d.sleepHours); }
+      if (d.activeCalories != null) {
+        day.caloriesBurned = Math.max(day.caloriesBurned, Math.round(t.bmr * 1.3) + d.activeCalories);
+      }
+      days++;
+    });
+
+    (data.workouts || []).forEach((w) => {
+      if (!w.minutes || w.minutes < 10) return;
+      const day = F.getDay(w.date);
+      const exists = day.workouts.some((x) => x.corosCloud && x.minutes === w.minutes);
+      if (exists) return;
+      day.workouts.push({ id: uid(), type: w.type, minutes: w.minutes, intensity: 2, corosCloud: true });
+      workouts++;
+    });
+
+    F.targets = F.calcTargets(p);
+    F.save();
+    return { ok: true, days, workouts, weight: data.profile && data.profile.weightKg };
+  }
+
   function handleCloudFile(file) {
     const out = $('#cloudResult');
     const reader = new FileReader();
     reader.onload = () => {
       let data;
       try { data = JSON.parse(reader.result); } catch (e) {
-        out.innerHTML = '<p class="analysis-note" style="color:#B3261E">That file is not valid JSON.</p>';
+        out.innerHTML = '<p class="analysis-note" style="color:var(--error)">That file is not valid JSON.</p>';
         return;
       }
-      if (!data.days) {
-        out.innerHTML = '<p class="analysis-note" style="color:#B3261E">Not a COROS cloud pull — expected coros-latest.json from pull-coros.js.</p>';
+      const res = applyCloudData(data);
+      if (!res.ok) {
+        out.innerHTML = '<p class="analysis-note" style="color:var(--error)">' + res.error + '</p>';
         return;
       }
-      const p = F.state.profile;
-      const t = F.calcTargets(p);
-      let days = 0, workouts = 0;
-
-      // profile sync from the watch
-      if (data.profile) {
-        if (data.profile.heightCm) p.heightCm = data.profile.heightCm;
-        if (data.profile.weightKg) {
-          const date = data.range && data.range.end ? data.range.end : F.dateKey(0);
-          p.weightKg = data.profile.weightKg;
-          F.state.weighIns = F.state.weighIns.filter((x) => x.date !== date);
-          F.state.weighIns.push({ date, weight: data.profile.weightKg });
-          F.state.weighIns.sort((a, b) => (a.date < b.date ? -1 : 1));
-        }
-        if (data.profile.age) p.age = data.profile.age;
-        if (data.profile.sex) p.sex = data.profile.sex;
-      }
-
-      Object.entries(data.days).forEach(([date, d]) => {
-        const day = F.getDay(date);
-        if (d.steps != null) { day.steps = d.steps; }
-        if (d.restingHr) day.restingHr = d.restingHr;
-        if (d.sleepHours != null) { day.sleepHours = d.sleepHours; day.sleepScore = F.sleepScore(d.sleepHours); }
-        if (d.activeCalories != null) {
-          day.caloriesBurned = Math.max(day.caloriesBurned, Math.round(t.bmr * 1.3) + d.activeCalories);
-        }
-        days++;
-      });
-
-      (data.workouts || []).forEach((w) => {
-        if (!w.minutes || w.minutes < 10) return;
-        const day = F.getDay(w.date);
-        const exists = day.workouts.some((x) => x.corosCloud && x.minutes === w.minutes);
-        if (exists) return;
-        day.workouts.push({ id: uid(), type: w.type, minutes: w.minutes, intensity: 2, corosCloud: true });
-        workouts++;
-      });
-
-      F.targets = F.calcTargets(p);
-      F.save();
-      out.innerHTML = `<p class="analysis-note">Pulled ${days} days${workouts ? ', ' + workouts + ' new session' + (workouts > 1 ? 's' : '') : ''}${data.profile && data.profile.weightKg ? ' · weight synced to ' + f1(data.profile.weightKg) + ' kg' : ''}. Dashboard and targets updated.</p>`;
+      out.innerHTML = `<p class="analysis-note">Pulled ${res.days} days${res.workouts ? ', ' + res.workouts + ' new session' + (res.workouts > 1 ? 's' : '') : ''}${res.weight ? ' · weight synced to ' + f1(res.weight) + ' kg' : ''}. Dashboard and targets updated.</p>`;
       toast('COROS cloud data imported.');
     };
     reader.readAsText(file);
+  }
+
+  /* ---------- COROS daemon auto-sync (every 5 minutes) ----------
+   * A local daemon (node mcp-server/daemon.js) pulls from the COROS MCP
+   * gateway every 5 minutes and serves the JSON on localhost:8766.
+   * The app fetches it here and merges automatically when it's fresh. */
+  const COROS_DAEMON = 'http://localhost:8766';
+
+  function updateAutoStatus(info) {
+    const el = document.getElementById('cloudAutoStatus');
+    if (!el) return;
+    if (!info) { el.textContent = 'Auto-sync: daemon not reachable — run "node mcp-server/daemon.js" on your machine, or drop the file below.'; return; }
+    const pulled = info.pulledAt ? new Date(info.pulledAt) : null;
+    const ago = pulled ? Math.max(0, Math.round((Date.now() - pulled) / 60000)) : null;
+    const imported = F.state.lastCloudPull === info.pulledAt ? 'imported' : 'waiting';
+    el.textContent = 'Auto-sync: live — pulled from COROS ' + (ago != null ? ago + ' min ago' : '') +
+      ' · every 5 min · ' + imported + '.' + (info.lastError ? ' (last pull error — retrying)' : '');
+  }
+
+  let daemonBusy = false;
+  async function autoSyncCoros(opts = {}) {
+    if (daemonBusy) return;
+    daemonBusy = true;
+    try {
+      const r = await fetch(COROS_DAEMON + '/status', { cache: 'no-store' });
+      if (!r.ok) throw new Error('daemon down');
+      const status = await r.json();
+      const dr = await fetch(COROS_DAEMON + '/coros-latest.json', { cache: 'no-store' });
+      const data = await dr.json();
+      if (!data || !data.days) throw new Error('no data');
+      if (data.pulledAt && data.pulledAt !== F.state.lastCloudPull) {
+        const res = applyCloudData(data);
+        if (res.ok) {
+          F.state.lastCloudPull = data.pulledAt;
+          F.save();
+          if (!opts.silent) {
+            toast(`COROS auto-synced — ${res.days} days${res.weight ? ' · weight ' + f1(res.weight) + ' kg' : ''}.`);
+            renderView(F.ui.view);
+          }
+        }
+      }
+      updateAutoStatus({ ...status, pulledAt: data.pulledAt });
+    } catch (e) {
+      updateAutoStatus(null);
+    }
+    daemonBusy = false;
   }
 
   function renderSync() {
@@ -404,6 +457,7 @@ window.FitTrack = window.FitTrack || {};
         <span class="calc-val">${i.calories} kcal</span>
       </div>`).join('');
     $('#importList').innerHTML = list || `<p class="log-empty">Nothing imported yet. Drop a GPX or TCX export from your COROS app above.</p>`;
+    autoSyncCoros({ silent: true });
   }
 
   function handleSyncFiles(files) {
@@ -428,7 +482,7 @@ window.FitTrack = window.FitTrack || {};
           if (dup) msg += `, ${dup} duplicate${dup > 1 ? 's' : ''} skipped`;
           if (errors.length) msg += `, ${errors.length} failed`;
           out.innerHTML = `<p class="analysis-note">${msg}</p>` +
-            errors.map((e) => `<p class="analysis-note" style="color:#B3261E">${e}</p>`).join('');
+            errors.map((e) => `<p class="analysis-note" style="color:var(--error)">${e}</p>`).join('');
           renderSync();
           if (ok) toast(msg + '.');
         }
@@ -789,6 +843,33 @@ window.FitTrack = window.FitTrack || {};
     toast('Data exported as fittrack-data.json');
   });
 
+  /* ================= THEME (light / dark) ================= */
+
+  const themeBtn = document.getElementById('themeToggle');
+  function syncThemeUI() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    if (themeBtn) themeBtn.textContent = dark ? 'Light' : 'Dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = dark ? '#101010' : '#FCFCFA';
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('fittrack.theme', next);
+      syncThemeUI();
+      renderAll(); // charts redraw with the active palette
+    });
+  }
+  syncThemeUI();
+
+  /* ================= COROS auto-sync timer ================= */
+
+  // poll the local daemon right after login, then every 5 minutes
+  setInterval(() => {
+    if (document.getElementById('view-auth').hidden) autoSyncCoros();
+  }, 5 * 60 * 1000);
+
   /* ================= INIT / AUTH GATE ================= */
 
   let authMode = 'signup';
@@ -827,6 +908,8 @@ window.FitTrack = window.FitTrack || {};
     F.ui = { view: 'dashboard', analysis: null };
     F.load();
     renderView(F.ui.view);
+    // check the COROS daemon shortly after login (silent first check)
+    setTimeout(() => autoSyncCoros({ silent: true }), 10000);
   }
 
   $('#headerDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });

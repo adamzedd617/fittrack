@@ -8,7 +8,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>FitTrack — Minimal Fitness Tracking</title>
   <meta name="description" content="Minimalist fitness dashboard: activity, calories, sleep, training, and photo-based food analysis.">
-  <link rel="stylesheet" href="styles.css?v=20261212d">
+  <script>
+    // apply saved theme before first paint (no flash)
+    document.documentElement.dataset.theme =
+      localStorage.getItem('fittrack.theme') ||
+      (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <link rel="stylesheet" href="styles.css?v=20261212e">
 </head>
 <body>
 
@@ -26,6 +32,7 @@
       <div class="header-right">
         <span class="header-date" id="headerDate"></span>
         <span class="header-user" id="userName"></span>
+        <button class="link-btn" id="themeToggle" type="button">Dark</button>
         <button class="link-btn" id="logoutBtn" type="button" hidden>Log out</button>
       </div>
     </div>
@@ -259,6 +266,7 @@
 
       <div class="panel">
         <h2 class="panel-title">Pull from COROS cloud</h2>
+        <p class="data-note" id="cloudAutoStatus">Auto-sync: checking for the local COROS daemon…</p>
         <div class="dropzone" id="cloudZone">
           <input type="file" id="cloudInput" accept=".json" hidden>
           <p class="dropzone-main">Drop your coros-latest.json here</p>
@@ -349,12 +357,12 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/food.js?v=20261212d"></script>
-  <script src="js/charts.js?v=20261212d"></script>
-  <script src="js/state.js?v=20261212d"></script>
-  <script src="js/coros.js?v=20261212d"></script>
-  <script src="js/coach.js?v=20261212d"></script>
-  <script src="js/auth.js?v=20261212d"></script>
-  <script src="js/app.js?v=20261212d"></script>
+  <script src="js/food.js?v=20261212e"></script>
+  <script src="js/charts.js?v=20261212e"></script>
+  <script src="js/state.js?v=20261212e"></script>
+  <script src="js/coros.js?v=20261212e"></script>
+  <script src="js/coach.js?v=20261212e"></script>
+  <script src="js/auth.js?v=20261212e"></script>
+  <script src="js/app.js?v=20261212e"></script>
 </body>
 </html>

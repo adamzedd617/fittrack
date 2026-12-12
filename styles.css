@@ -8,6 +8,28 @@
   --bg: #FCFCFA;
   --panel: #FFFFFF;
   --track: #ECECE6;
+  --on-ink: #FFFFFF;   /* text on filled ink surfaces */
+  --ink-strong: #333333; /* button hover fill */
+  --dash: #C9C9C2;     /* dropzone dashed border */
+  --hover: #F4F4F0;    /* dropzone hover fill */
+  --fat: #D5D5CE;      /* body-comp fat fill */
+  --error: #B3261E;
+}
+
+html[data-theme="dark"] {
+  --ink: #EDEDE8;
+  --gray: #9A9A93;
+  --faint: #6E6E68;
+  --hair: #262626;
+  --bg: #101010;
+  --panel: #161616;
+  --track: #262626;
+  --on-ink: #101010;
+  --ink-strong: #EDEDE8;
+  --dash: #3E3E3A;
+  --hover: #1D1D1C;
+  --fat: #3A3A36;
+  --error: #F2B8B5;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -106,7 +128,7 @@ button, input, select { font: inherit; color: inherit; }
 .comp-track { position: relative; height: 16px; background: var(--track); }
 .comp-fill { position: absolute; top: 0; left: 0; height: 100%; }
 .comp-fill.muscle { background: var(--ink); }
-.comp-fill.fat { background: #D5D5CE; }
+.comp-fill.fat { background: var(--fat); }
 .comp-goal { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink); }
 .cr-val { font-size: 12px; color: var(--gray); text-align: right; font-variant-numeric: tabular-nums; }
 .comp-note { font-size: 12px; color: var(--gray); margin-top: 10px; }
@@ -121,13 +143,13 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- buttons ---------- */
 .btn {
-  background: var(--ink); color: #fff; border: 1px solid var(--ink); cursor: pointer;
+  background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); cursor: pointer;
   padding: 12px 28px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.14em;
   transition: background 0.15s, color 0.15s;
 }
-.btn:hover { background: #333; border-color: #333; }
+.btn:hover { background: var(--ink-strong); border-color: var(--ink-strong); color: var(--bg); }
 .btn.ghost { background: transparent; color: var(--ink); }
-.btn.ghost:hover { background: var(--ink); color: #fff; }
+.btn.ghost:hover { background: var(--ink); color: var(--bg); }
 
 /* ---------- forms ---------- */
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
@@ -145,10 +167,10 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ---------- dropzone / photo analysis ---------- */
 .dropzone {
-  border: 1px dashed #C9C9C2; padding: 56px 24px; text-align: center; cursor: pointer;
+  border: 1px dashed var(--dash); padding: 56px 24px; text-align: center; cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
-.dropzone:hover, .dropzone.drag { border-color: var(--ink); background: #F4F4F0; }
+.dropzone:hover, .dropzone.drag { border-color: var(--ink); background: var(--hover); }
 .dropzone-main { font-size: 15px; }
 .dropzone-sub { font-size: 12px; color: var(--gray); margin-top: 8px; }
 
@@ -213,7 +235,7 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
-  background: var(--ink); color: #fff; padding: 13px 24px; font-size: 12px; letter-spacing: 0.04em;
+  background: var(--ink); color: var(--bg); padding: 13px 24px; font-size: 12px; letter-spacing: 0.04em;
   opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 50;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -229,7 +251,7 @@ button, input, select { font: inherit; color: inherit; }
 .auth-title { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 8px; }
 .auth-sub { font-size: 13px; color: var(--gray); margin-bottom: 28px; }
 .auth-card form { display: grid; gap: 20px; }
-.auth-error { font-size: 12px; color: #B3261E; min-height: 16px; margin: 0; }
+.auth-error { font-size: 12px; color: var(--error); min-height: 16px; margin: 0; }
 .btn.wide { width: 100%; }
 .auth-toggle {
   display: block; width: 100%; margin-top: 22px; background: none; border: none; cursor: pointer;

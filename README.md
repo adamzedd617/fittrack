@@ -94,6 +94,20 @@ Layout is tuned for iPhone-class screens: safe-area insets for the notch and hom
 ## Tech
 Vanilla HTML, CSS and JavaScript. Zero frameworks, zero dependencies, zero build tooling.
 
+### Dark mode
+- **Light / Dark** toggle in the header — the whole system, including every chart, follows the active theme
+- Preference is remembered; first visit respects your system's `prefers-color-scheme`
+
+### COROS auto-sync — data fresh within 5 minutes
+Run the daemon on your machine once:
+```bash
+node mcp-server/daemon.js
+```
+It pulls from the COROS MCP gateway **every 5 minutes** and serves the latest JSON on `localhost:8766`.
+Open FitTrack (locally or the live site) and the app auto-imports each fresh pull — no file drops needed.
+The Sync tab shows the live status: *"Auto-sync: live — pulled from COROS 1 min ago · every 5 min · imported."*
+Options: `FITTRACK_INTERVAL=120 node mcp-server/daemon.js` (2-minute freshness), `FITTRACK_PORT` to change the port.
+
 ## Deployment
 - **GitHub Pages (already live)**: <https://adamzedd617.github.io/fittrack/>
 - **Firebase Hosting**: see `FIREBASE_SETUP.md` — free Spark plan, 2-command deploy once `firebase login` is done
