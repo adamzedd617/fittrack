@@ -98,6 +98,9 @@ Vanilla HTML, CSS and JavaScript. Zero frameworks, zero dependencies, zero build
 - **Light / Dark** toggle in the header — the whole system, including every chart, follows the active theme
 - Preference is remembered; first visit respects your system's `prefers-color-scheme`
 
+### Multi-tab safety
+Open FitTrack in several tabs or windows on the same account and they stay in sync — a meal logged in one tab appears in the others instantly (via the browser's `storage` event), and no tab can overwrite another tab's changes with a stale copy.
+
 ### COROS auto-sync — data fresh within 5 minutes
 Run the daemon on your machine once:
 ```bash

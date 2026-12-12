@@ -33,6 +33,7 @@ window.FitTrack = window.FitTrack || {};
     { id: 'shake',       name: 'Protein shake (whey)',  kcal: 64,  p: 10,   c: 3,    f: 1.3,  portion: 330, drink: true },
     { id: 'icecream',    name: 'Ice cream',             kcal: 207, p: 3.5,  c: 24,   f: 11,   portion: 100 },
     { id: 'coffee',      name: 'Coffee with milk',      kcal: 12,  p: 0.7,  c: 1,    f: 0.6,  portion: 240, drink: true },
+    { id: 'coffeeblack', name: 'Coffee (black)',        kcal: 2,   p: 0.2,  c: 0,    f: 0,    portion: 240, drink: true },
   ];
 
   const byId = (id) => F.foodDB.find((x) => x.id === id);
@@ -92,6 +93,7 @@ window.FitTrack = window.FitTrack || {};
     { dbId: 'milk',    hues: [], sat: 4,  light: 88, tex: 0.04, gray: true },
     { dbId: 'water',   hues: [], sat: 3,  light: 93, tex: 0.02, gray: true },
     { dbId: 'coffee',  hues: [], sat: 10, light: 20, tex: 0.06, gray: true },
+    { dbId: 'coffeeblack', hues: [], sat: 4, light: 12, tex: 0.05, gray: true },
   ];
 
   // returns [{dbId, name, portion, conf}]

@@ -88,7 +88,10 @@ if (sport.includes('anomal')) {
 }
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+// atomic write: readers never see a half-written file
+const TMP = OUT + '.tmp';
+fs.writeFileSync(TMP, JSON.stringify(result, null, 2));
+fs.renameSync(TMP, OUT);
 console.log('Wrote ' + OUT);
 console.log('Days: ' + Object.keys(result.days).length + ', workouts: ' + result.workouts.length +
   (result.notes.length ? ', notes: ' + result.notes.join('; ') : '') +

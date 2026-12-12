@@ -436,6 +436,7 @@ window.FitTrack = window.FitTrack || {};
   }
 
   let daemonBusy = false;
+  let lastKnownPull = null; // newest pulledAt we've seen — survives transient hiccups
   async function autoSyncCoros(opts = {}) {
     if (daemonBusy) return;
     daemonBusy = true;
@@ -443,10 +444,15 @@ window.FitTrack = window.FitTrack || {};
       const r = await fetch(COROS_DAEMON + '/status', { cache: 'no-store' });
       if (!r.ok) throw new Error('daemon down');
       const status = await r.json();
-      const dr = await fetch(COROS_DAEMON + '/coros-latest.json', { cache: 'no-store' });
-      const data = await dr.json();
-      if (!data || !data.days) throw new Error('no data');
-      if (data.pulledAt && data.pulledAt !== F.state.lastCloudPull) {
+      // /status reachable → the daemon is alive. A failed data read below
+      // (e.g. the JSON is being rewritten mid-pull) must NOT read as "offline".
+      let data = null;
+      try {
+        const dr = await fetch(COROS_DAEMON + '/coros-latest.json', { cache: 'no-store' });
+        data = await dr.json();
+        if (!data || !data.days) data = null;
+      } catch (e) { data = null; } // transient — retry on the next cycle
+      if (data && data.pulledAt && data.pulledAt !== F.state.lastCloudPull) {
         const res = applyCloudData(data);
         if (res.ok) {
           F.state.lastCloudPull = data.pulledAt;
@@ -457,14 +463,40 @@ window.FitTrack = window.FitTrack || {};
           }
         }
       }
-      updateAutoStatus({ ...status, pulledAt: data.pulledAt });
-      updateSyncIndicator(true, data.pulledAt);
+      const pulledAt = (data && data.pulledAt) || status.lastPull || lastKnownPull;
+      if (pulledAt) lastKnownPull = pulledAt;
+      updateAutoStatus({ ...status, pulledAt });
+      updateSyncIndicator(true, pulledAt);
     } catch (e) {
+      // daemon itself unreachable — brief retry before declaring offline
+      try {
+        await new Promise((res) => setTimeout(res, 1500));
+        const r2 = await fetch(COROS_DAEMON + '/status', { cache: 'no-store' });
+        if (r2.ok) {
+          const s2 = await r2.json();
+          const pulledAt = s2.lastPull || lastKnownPull;
+          if (pulledAt) lastKnownPull = pulledAt;
+          updateSyncIndicator(true, pulledAt);
+          daemonBusy = false;
+          return;
+        }
+      } catch (e2) { /* really down */ }
       updateAutoStatus(null);
       updateSyncIndicator(false);
     }
     daemonBusy = false;
   }
+
+  // lightweight 30s heartbeat: refreshes the "synced X min ago" label and
+  // catches a daemon restart without waiting for the next 5-min import cycle
+  setInterval(() => {
+    if (document.getElementById('view-auth').hidden) {
+      fetch(COROS_DAEMON + '/status', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((s) => { const p = s.lastPull || lastKnownPull; if (p) { lastKnownPull = p; updateSyncIndicator(true, p); } })
+        .catch(() => updateSyncIndicator(false));
+    }
+  }, 30 * 1000);
 
   function renderSync() {
     const list = F.state.imported.slice().reverse().map((i) => `
@@ -885,6 +917,18 @@ window.FitTrack = window.FitTrack || {};
   setInterval(() => {
     if (document.getElementById('view-auth').hidden) autoSyncCoros();
   }, 5 * 60 * 1000);
+
+  /* ================= multi-tab safety =================
+   * Every tab saves its whole in-memory state, so two tabs on one account
+   * could overwrite each other (last write wins). When another tab saves,
+   * this tab reloads the fresh state immediately — tabs converge instead
+   * of clobbering, so a meal logged anywhere survives everywhere. */
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key !== (F.storageKey || 'fittrack.v1')) return;
+    if (!document.getElementById('view-auth').hidden) return; // logged out here — nothing to converge
+    F.load();
+    renderAll();
+  });
 
   /* ================= INIT / AUTH GATE ================= */
 
