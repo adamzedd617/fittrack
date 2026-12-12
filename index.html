@@ -14,7 +14,7 @@
       localStorage.getItem('fittrack.theme') ||
       (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261212e">
+  <link rel="stylesheet" href="styles.css?v=20261212f">
 </head>
 <body>
 
@@ -30,6 +30,7 @@
         <button class="tab" data-view="profile">Profile</button>
       </nav>
       <div class="header-right">
+        <span class="header-sync" id="syncIndicator" hidden><span class="sync-dot"></span><span id="syncText">COROS</span></span>
         <span class="header-date" id="headerDate"></span>
         <span class="header-user" id="userName"></span>
         <button class="link-btn" id="themeToggle" type="button">Dark</button>
@@ -357,12 +358,12 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="js/food.js?v=20261212e"></script>
-  <script src="js/charts.js?v=20261212e"></script>
-  <script src="js/state.js?v=20261212e"></script>
-  <script src="js/coros.js?v=20261212e"></script>
-  <script src="js/coach.js?v=20261212e"></script>
-  <script src="js/auth.js?v=20261212e"></script>
-  <script src="js/app.js?v=20261212e"></script>
+  <script src="js/food.js?v=20261212f"></script>
+  <script src="js/charts.js?v=20261212f"></script>
+  <script src="js/state.js?v=20261212f"></script>
+  <script src="js/coros.js?v=20261212f"></script>
+  <script src="js/coach.js?v=20261212f"></script>
+  <script src="js/auth.js?v=20261212f"></script>
+  <script src="js/app.js?v=20261212f"></script>
 </body>
 </html>

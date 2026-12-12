@@ -421,6 +421,20 @@ window.FitTrack = window.FitTrack || {};
       ' · every 5 min · ' + imported + '.' + (info.lastError ? ' (last pull error — retrying)' : '');
   }
 
+  // header indicator: green dot + "COROS · synced X min ago" / "COROS · offline"
+  function updateSyncIndicator(live, pulledAt) {
+    const el = document.getElementById('syncIndicator');
+    if (!el) return;
+    el.classList.toggle('live', !!live);
+    const txt = document.getElementById('syncText');
+    if (!live) {
+      txt.textContent = 'COROS · offline';
+    } else {
+      const ago = pulledAt ? Math.max(0, Math.round((Date.now() - new Date(pulledAt)) / 60000)) : null;
+      txt.textContent = 'COROS · synced' + (ago != null ? (ago === 0 ? ' <1' : ' ' + ago) + ' min ago' : '');
+    }
+  }
+
   let daemonBusy = false;
   async function autoSyncCoros(opts = {}) {
     if (daemonBusy) return;
@@ -444,8 +458,10 @@ window.FitTrack = window.FitTrack || {};
         }
       }
       updateAutoStatus({ ...status, pulledAt: data.pulledAt });
+      updateSyncIndicator(true, data.pulledAt);
     } catch (e) {
       updateAutoStatus(null);
+      updateSyncIndicator(false);
     }
     daemonBusy = false;
   }
@@ -904,6 +920,8 @@ window.FitTrack = window.FitTrack || {};
     $('.site-footer').hidden = false;
     $('#logoutBtn').hidden = false;
     $('#userName').textContent = user.displayName;
+    $('#syncIndicator').hidden = false;
+    updateSyncIndicator(false);
     F.setAccount(user.name);
     F.ui = { view: 'dashboard', analysis: null };
     F.load();

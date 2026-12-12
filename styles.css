@@ -260,6 +260,10 @@ button, input, select { font: inherit; color: inherit; }
 .auth-toggle:hover { color: var(--ink); }
 .header-right { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .header-user { font-size: 12px; color: var(--ink); font-weight: 600; }
+.header-sync { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--gray); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sync-dot { width: 7px; height: 7px; background: var(--faint); flex: none; }
+.header-sync.live .sync-dot { background: #3E9B4F; }
+.header-sync.live { color: var(--gray); }
 .link-btn {
   background: none; border: none; cursor: pointer; font-size: 12px; color: var(--gray);
   text-decoration: underline; text-underline-offset: 3px; padding: 4px 0;
@@ -274,6 +278,10 @@ input, select, button, textarea { font-size: 16px; } /* prevents iOS input zoom 
 .auth { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
 
 @media (max-width: 620px) {
+  .header-inner { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 0 4px; }
+  .tab { text-align: center; }
+  .header-right { width: 100%; justify-content: space-between; }
   .btn { padding: 14px 24px; min-height: 44px; }
   .remove-link { padding: 10px 4px; min-height: 44px; }
   .tab { padding: 8px 0 10px; }
@@ -283,6 +291,12 @@ input, select, button, textarea { font-size: 16px; } /* prevents iOS input zoom 
   .hero { padding: 36px 0 28px; }
   .search-form { gap: 16px; }
   .form-grid { gap: 20px; }
+  .log-head, .log-row { grid-template-columns: 44px 1fr 76px 56px; font-size: 12px; gap: 8px; }
+  .log-row .remove-link { grid-column: 1 / -1; justify-self: end; text-align: right; }
+  .log-head span:last-child { display: none; }
+  .ai-fields { gap: 18px; }
+  .ai-fields select { width: 100%; }
+  .analysis-actions { flex-wrap: wrap; }
 }
 @media (max-width: 400px) {
   .m-value { font-size: 30px; }
@@ -305,7 +319,6 @@ input, select, button, textarea { font-size: 16px; } /* prevents iOS input zoom 
 }
 @media (max-width: 620px) {
   .metric-grid, .training-hero { grid-template-columns: 1fr; }
-  .log-head, .log-row { grid-template-columns: 48px 1fr 84px 60px; }
   .log-hide { display: none; }
   .m-value { font-size: 34px; }
   .fk-num { font-size: 34px; }
