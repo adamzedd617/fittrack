@@ -262,6 +262,65 @@ window.FitTrack = window.FitTrack || {};
 
   /* ================= SYNC (COROS) ================= */
 
+  function handleCloudFile(file) {
+    const out = $('#cloudResult');
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try { data = JSON.parse(reader.result); } catch (e) {
+        out.innerHTML = '<p class="analysis-note" style="color:#B3261E">That file is not valid JSON.</p>';
+        return;
+      }
+      if (!data.days) {
+        out.innerHTML = '<p class="analysis-note" style="color:#B3261E">Not a COROS cloud pull — expected coros-latest.json from pull-coros.js.</p>';
+        return;
+      }
+      const p = F.state.profile;
+      const t = F.calcTargets(p);
+      let days = 0, workouts = 0;
+
+      // profile sync from the watch
+      if (data.profile) {
+        if (data.profile.heightCm) p.heightCm = data.profile.heightCm;
+        if (data.profile.weightKg) {
+          const date = data.range && data.range.end ? data.range.end : F.dateKey(0);
+          p.weightKg = data.profile.weightKg;
+          F.state.weighIns = F.state.weighIns.filter((x) => x.date !== date);
+          F.state.weighIns.push({ date, weight: data.profile.weightKg });
+          F.state.weighIns.sort((a, b) => (a.date < b.date ? -1 : 1));
+        }
+        if (data.profile.age) p.age = data.profile.age;
+        if (data.profile.sex) p.sex = data.profile.sex;
+      }
+
+      Object.entries(data.days).forEach(([date, d]) => {
+        const day = F.getDay(date);
+        if (d.steps != null) { day.steps = d.steps; }
+        if (d.restingHr) day.restingHr = d.restingHr;
+        if (d.sleepHours != null) { day.sleepHours = d.sleepHours; day.sleepScore = F.sleepScore(d.sleepHours); }
+        if (d.activeCalories != null) {
+          day.caloriesBurned = Math.max(day.caloriesBurned, Math.round(t.bmr * 1.3) + d.activeCalories);
+        }
+        days++;
+      });
+
+      (data.workouts || []).forEach((w) => {
+        if (!w.minutes || w.minutes < 10) return;
+        const day = F.getDay(w.date);
+        const exists = day.workouts.some((x) => x.corosCloud && x.minutes === w.minutes);
+        if (exists) return;
+        day.workouts.push({ id: uid(), type: w.type, minutes: w.minutes, intensity: 2, corosCloud: true });
+        workouts++;
+      });
+
+      F.targets = F.calcTargets(p);
+      F.save();
+      out.innerHTML = `<p class="analysis-note">Pulled ${days} days${workouts ? ', ' + workouts + ' new session' + (workouts > 1 ? 's' : '') : ''}${data.profile && data.profile.weightKg ? ' · weight synced to ' + f1(data.profile.weightKg) + ' kg' : ''}. Dashboard and targets updated.</p>`;
+      toast('COROS cloud data imported.');
+    };
+    reader.readAsText(file);
+  }
+
   function renderSync() {
     const list = F.state.imported.slice().reverse().map((i) => `
       <div class="calc-row">
@@ -393,6 +452,7 @@ window.FitTrack = window.FitTrack || {};
     if (el.id === 'authToggle') { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); return; }
     if (el.id === 'logoutBtn') { F.Auth.logout(); location.reload(); return; }
     if (el.id === 'syncZone') { $('#syncInput').click(); return; }
+    if (el.id === 'cloudZone') { $('#cloudInput').click(); return; }
     if (el.classList.contains('tab')) { switchView(el.dataset.view); return; }
 
     if (el.id === 'dropzone') { $('#photoInput').click(); return; }
@@ -431,6 +491,7 @@ window.FitTrack = window.FitTrack || {};
     const el = e.target;
     if (el.id === 'photoInput' && el.files.length) { handlePhotoFile(el.files[0]); el.value = ''; return; }
     if (el.id === 'syncInput' && el.files.length) { handleSyncFiles(el.files); el.value = ''; return; }
+    if (el.id === 'cloudInput' && el.files.length) { handleCloudFile(el.files[0]); el.value = ''; return; }
     if (!F.ui.analysis || F.ui.analysis.status !== 'done') return;
     const role = el.dataset && el.dataset.role;
     if (!role) return;
@@ -544,6 +605,16 @@ window.FitTrack = window.FitTrack || {};
       e.preventDefault();
       sz.classList.remove('drag');
       if (e.dataTransfer.files.length) handleSyncFiles(e.dataTransfer.files);
+    });
+  }
+  const cz = document.getElementById('cloudZone');
+  if (cz) {
+    cz.addEventListener('dragover', (e) => { e.preventDefault(); cz.classList.add('drag'); });
+    cz.addEventListener('dragleave', () => cz.classList.remove('drag'));
+    cz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      cz.classList.remove('drag');
+      if (e.dataTransfer.files.length) handleCloudFile(e.dataTransfer.files[0]);
     });
   }
 
