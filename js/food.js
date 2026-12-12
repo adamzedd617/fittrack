@@ -6,7 +6,10 @@ window.FitTrack = window.FitTrack || {};
   // per-100 g values
   F.foodDB = [
     { id: 'oats',        name: 'Oats (dry)',            kcal: 389, p: 16.9, c: 66.3, f: 6.9,  portion: 80 },
-    { id: 'milk',        name: 'Milk',                  kcal: 42,  p: 3.4,  c: 5,    f: 1,    portion: 250 },
+    { id: 'milk',        name: 'Milk',                  kcal: 42,  p: 3.4,  c: 5,    f: 1,    portion: 250, drink: true },
+    { id: 'juice',       name: 'Orange juice',          kcal: 45,  p: 0.9,  c: 10.4, f: 0.2,  portion: 250, drink: true },
+    { id: 'tea',         name: 'Tea (with sugar)',      kcal: 12,  p: 0.1,  c: 3,    f: 0,    portion: 240, drink: true },
+    { id: 'water',       name: 'Water',                 kcal: 0,   p: 0,    c: 0,    f: 0,    portion: 330, drink: true },
     { id: 'banana',      name: 'Banana',                kcal: 89,  p: 1.1,  c: 22.8, f: 0.3,  portion: 120 },
     { id: 'apple',       name: 'Apple',                 kcal: 52,  p: 0.3,  c: 14,   f: 0.2,  portion: 180 },
     { id: 'chicken',     name: 'Chicken breast',        kcal: 165, p: 31,   c: 0,    f: 3.6,  portion: 200 },
@@ -27,12 +30,15 @@ window.FitTrack = window.FitTrack || {};
     { id: 'cheese',      name: 'Cheese',                kcal: 402, p: 25,   c: 1.3,  f: 33,   portion: 40 },
     { id: 'yogurt',      name: 'Greek yogurt',          kcal: 59,  p: 10.2, c: 3.6,  f: 0.4,  portion: 200 },
     { id: 'nuts',        name: 'Mixed nuts',            kcal: 607, p: 20,   c: 21,   f: 54,   portion: 30 },
-    { id: 'shake',       name: 'Protein shake (whey)',  kcal: 64,  p: 10,   c: 3,    f: 1.3,  portion: 330 },
+    { id: 'shake',       name: 'Protein shake (whey)',  kcal: 64,  p: 10,   c: 3,    f: 1.3,  portion: 330, drink: true },
     { id: 'icecream',    name: 'Ice cream',             kcal: 207, p: 3.5,  c: 24,   f: 11,   portion: 100 },
-    { id: 'coffee',      name: 'Coffee with milk',      kcal: 12,  p: 0.7,  c: 1,    f: 0.6,  portion: 240 },
+    { id: 'coffee',      name: 'Coffee with milk',      kcal: 12,  p: 0.7,  c: 1,    f: 0.6,  portion: 240, drink: true },
   ];
 
   const byId = (id) => F.foodDB.find((x) => x.id === id);
+
+  // drink / food category lookup for logging
+  F.isDrink = (dbId) => !!(byId(dbId) || {}).drink;
 
   F.macrosFor = (dbId, portion) => {
     const f = byId(dbId) || F.foodDB[0];
@@ -75,11 +81,16 @@ window.FitTrack = window.FitTrack || {};
     { dbId: 'burger',  hues: [0.30, 0.45, 0.15, 0.10, 0, 0, 0, 0, 0, 0, 0, 0], sat: 40, light: 50, tex: 0.50, broad: true },
     { dbId: 'banana',  hues: [0.20, 0.50, 0.15, 0.15, 0, 0, 0, 0, 0, 0, 0, 0], sat: 60, light: 64, tex: 0.35 },
     { dbId: 'icecream',hues: [0.40, 0.20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], sat: 35, light: 74, tex: 0.20 },
+    // drinks (colour-driven)
+    { dbId: 'juice',   hues: [0.10, 0.75, 0.15, 0, 0, 0, 0, 0, 0, 0, 0, 0], sat: 80, light: 55, tex: 0.08 },
+    { dbId: 'tea',     hues: [0.25, 0.55, 0.20, 0, 0, 0, 0, 0, 0, 0, 0, 0], sat: 50, light: 44, tex: 0.06 },
     // grayscale-driven
     { dbId: 'rice',    hues: [], sat: 6,  light: 76, tex: 0.18, gray: true },
     { dbId: 'oats',    hues: [], sat: 12, light: 68, tex: 0.10, gray: true },
     { dbId: 'yogurt',  hues: [], sat: 6,  light: 84, tex: 0.08, gray: true },
     { dbId: 'tofu',    hues: [], sat: 8,  light: 80, tex: 0.20, gray: true },
+    { dbId: 'milk',    hues: [], sat: 4,  light: 88, tex: 0.04, gray: true },
+    { dbId: 'water',   hues: [], sat: 3,  light: 93, tex: 0.02, gray: true },
     { dbId: 'coffee',  hues: [], sat: 10, light: 20, tex: 0.06, gray: true },
   ];
 
@@ -151,7 +162,7 @@ window.FitTrack = window.FitTrack || {};
     const items = [];
     const add = (p, conf) => {
       const db = byId(p.dbId);
-      items.push({ dbId: db.id, name: db.name, portion: db.portion, conf });
+      items.push({ dbId: db.id, name: db.name, portion: db.portion, conf, cat: db.drink ? 'drink' : 'food' });
     };
 
     if (neutral > 0.75) {

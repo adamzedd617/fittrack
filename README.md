@@ -7,7 +7,7 @@ Every metric, meal and workout lives in **your browser only** (localStorage). No
 ## Features
 
 ### Dashboard
-- **Quick snap** — photograph your plate or drink on the dashboard; it's analysed, logged and the photo is discarded automatically — zero taps, zero storage
+- **Quick snap** — photograph your plate or drink on the dashboard; it's categorised as **food or drink**, logged (drinks in ml, food in g) and the photo is discarded automatically — zero taps, zero storage
 - **Daily activity & steps** — today's steps with target progress, 7-day chart and in-card sparkline
 - **Calories burned** — live daily burn, end-of-day projection, week average and sparkline
 - **Heart rate** — resting HR with weekly range and sparkline

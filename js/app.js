@@ -185,12 +185,13 @@ window.FitTrack = window.FitTrack || {};
     }
     const items = a.items.map((it, i) => {
       const m = F.macrosFor(it.dbId, it.portion);
+      const isDrink = F.isDrink(it.dbId);
       const options = F.foodDB.map((f) => `<option value="${f.id}"${f.id === it.dbId ? ' selected' : ''}>${f.name}</option>`).join('');
       return `
       <div class="analysis-item">
-        <div class="ai-head"><span class="ai-name">${it.name}</span><span class="ai-conf">${it.conf}% match</span></div>
+        <div class="ai-head"><span class="ai-name">${it.name}</span><span class="ai-conf">${isDrink ? 'DRINK · ' : 'FOOD · '}${it.conf}% match</span></div>
         <div class="ai-fields">
-          <label>Portion <input type="number" min="1" value="${it.portion}" data-role="portion" data-idx="${i}"> g</label>
+          <label>Portion <input type="number" min="1" value="${it.portion}" data-role="portion" data-idx="${i}"> ${isDrink ? 'ml' : 'g'}</label>
           <label>Not right? <select data-role="swap" data-idx="${i}">${options}</select></label>
         </div>
         <p class="ai-macros">${m.kcal} kcal · P ${m.p} g · C ${m.c} g · F ${m.f} g</p>
@@ -222,7 +223,7 @@ window.FitTrack = window.FitTrack || {};
       <div class="log-row">
         <span class="lr-time">${e.time}</span>
         <span class="lr-meal">${e.meal}</span>
-        <span class="lr-food">${e.name} — ${e.portion} g</span>
+        <span class="lr-food">${e.name} — ${e.portion} ${e.category === 'drink' ? 'ml' : 'g'}</span>
         <span class="lr-num">${e.kcal}</span>
         <span class="lr-num log-hide">${e.p}</span>
         <span class="lr-num log-hide">${e.c}</span>
@@ -520,7 +521,7 @@ window.FitTrack = window.FitTrack || {};
     reader.readAsDataURL(file);
   }
 
-  // ---- quick snap: analyse → log automatically → discard the photo ----
+  // ---- quick snap: analyse → categorise food or drink → log automatically → discard the photo ----
   function handleSnapFile(file) {
     if (!file || !file.type.startsWith('image/')) { toast('That file is not an image.'); return; }
     const out = $('#snapStatus');
@@ -532,22 +533,30 @@ window.FitTrack = window.FitTrack || {};
         const items = F.analyzePhoto(img);
         const meal = suggestMeal();
         let logged = 0, kcal = 0, prot = 0;
+        const cats = new Set();
         if (items.length) {
           const day = F.getDay(F.dateKey(0));
           items.forEach((it) => {
             const m = F.macrosFor(it.dbId, it.portion);
+            const category = F.isDrink(it.dbId) ? 'drink' : 'food';
+            cats.add(category);
+            it.category = category;
             kcal += m.kcal; prot += m.p;
-            day.meals.push({ id: uid(), dbId: it.dbId, name: it.name, portion: it.portion, ...m, meal, time: nowHM(), auto: true });
+            day.meals.push({ id: uid(), dbId: it.dbId, name: it.name, portion: it.portion, ...m, meal, time: nowHM(), auto: true, category });
             logged++;
           });
           F.save();
         }
+        const catLabel = cats.size > 1 ? 'Food + drink' : cats.has('drink') ? 'Drink' : cats.has('food') ? 'Food' : '—';
+        const line = (it) => `${it.name} · ${it.portion} ${it.category === 'drink' ? 'ml' : 'g'} · ${F.macrosFor(it.dbId, it.portion).kcal} kcal`;
         // discard the photo immediately — drop every reference so nothing is kept
         img.src = '';
         out.innerHTML = logged
-          ? `<p class="analysis-note"><strong>${logged} item${logged > 1 ? 's' : ''} · ${fmt(kcal)} kcal · P ${Math.round(prot)} g</strong> logged to ${meal.toLowerCase()} at ${nowHM()} — photo discarded. Wrong guess? Remove the row in Nutrition, or snap again.</p>`
+          ? `<p class="analysis-note"><strong>${catLabel} — ${logged} item${logged > 1 ? 's' : ''} · ${fmt(kcal)} kcal · P ${Math.round(prot)} g</strong> logged to ${meal.toLowerCase()} at ${nowHM()} — photo discarded.</p>
+             <p class="analysis-note">${items.map(line).join('<br>')}</p>
+             <p class="analysis-note">Wrong guess? Remove the row in Nutrition, or snap again.</p>`
           : '<p class="analysis-note">Nothing recognised with confidence — add it manually in Nutrition.</p>';
-        toast(logged ? `Auto-logged ${fmt(kcal)} kcal — photo discarded.` : 'No food recognised in that photo.');
+        toast(logged ? `${catLabel} auto-logged · ${fmt(kcal)} kcal — photo discarded.` : 'No food or drink recognised in that photo.');
         if (logged) renderDashboard();
       };
       img.src = reader.result;
@@ -576,7 +585,7 @@ window.FitTrack = window.FitTrack || {};
       const day = F.getDay(F.dateKey(0));
       a.items.forEach((it) => {
         const m = F.macrosFor(it.dbId, it.portion);
-        day.meals.push({ id: uid(), dbId: it.dbId, name: it.name, portion: it.portion, ...m, meal: a.meal, time: nowHM() });
+        day.meals.push({ id: uid(), dbId: it.dbId, name: it.name, portion: it.portion, ...m, meal: a.meal, time: nowHM(), category: F.isDrink(it.dbId) ? 'drink' : 'food' });
       });
       const total = a.items.reduce((s, it) => s + F.macrosFor(it.dbId, it.portion).kcal, 0);
       F.ui.analysis = null;
@@ -650,7 +659,7 @@ window.FitTrack = window.FitTrack || {};
       if (!db) { toast('No matching food found.'); return; }
       const portion = Math.max(1, parseInt($('#foodSearchPortion').value, 10) || db.portion);
       const m = F.macrosFor(db.id, portion);
-      F.getDay(F.dateKey(0)).meals.push({ id: uid(), dbId: db.id, name: db.name, portion, ...m, meal: $('#foodSearchMeal').value, time: nowHM() });
+      F.getDay(F.dateKey(0)).meals.push({ id: uid(), dbId: db.id, name: db.name, portion, ...m, meal: $('#foodSearchMeal').value, time: nowHM(), category: F.isDrink(db.id) ? 'drink' : 'food' });
       F.save();
       $('#foodSearchInput').value = '';
       renderMealLog();
